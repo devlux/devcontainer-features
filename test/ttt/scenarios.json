@@ -1,0 +1,16 @@
+{
+  "specific-version": {
+    "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+    "features": {
+      "ttt": {
+        "version": "2.0.0"
+      }
+    }
+  },
+  "alpine": {
+    "image": "mcr.microsoft.com/devcontainers/base:alpine",
+    "features": {
+      "ttt": {}
+    }
+  }
+}

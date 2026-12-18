@@ -1,0 +1,27 @@
+name: "Publish features"
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - src/**
+      - .github/workflows/publish.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  push-features:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Publish to GitHub Container Registry
+        uses: devcontainers/features-action@v1
+        with:
+          owner: ${{ github.repository_owner }}
+          registry: ghcr.io

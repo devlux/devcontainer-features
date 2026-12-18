@@ -1,0 +1,34 @@
+{
+  "id": "ttt",
+  "version": "1.0.0",
+  "name": "TTT Editor",
+  "description": "Installs the TTT editor (Terminal Text Tool), a TUI IDE with LSP, DAP debugger, git integration and an integrated terminal. See https://tttedit.dev/",
+  "documentationURL": "https://github.com/devlux/devcontainer-features/tree/main/src/ttt",
+  "licenseURL": "https://github.com/eugenioenko/ttt/blob/main/LICENSE",
+  "keywords": [
+    "ttt",
+    "tttedit",
+    "editor",
+    "tui",
+    "ide"
+  ],
+  "options": {
+    "version": {
+      "type": "string",
+      "proposals": [
+        "latest",
+        "2.0.0"
+      ],
+      "default": "latest",
+      "description": "TTT version to install (GitHub release tag, with or without the 'v' prefix)."
+    },
+    "installRipgrep": {
+      "type": "boolean",
+      "default": true,
+      "description": "Install ripgrep, which TTT uses for workspace search."
+    }
+  },
+  "installsAfter": [
+    "ghcr.io/devcontainers/features/common-utils"
+  ]
+}

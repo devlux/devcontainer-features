@@ -1,0 +1,30 @@
+name: "Test collection"
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    types:
+      - opened
+      - synchronize
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run feature tests
+        shell: bash
+        run: |
+          mkdir -p output
+          docker run \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$(pwd)":"$(pwd)" \
+            -i \
+            --tty \
+            --workdir "$(pwd)" \
+            devcontainers/cli:latest \
+            features test
