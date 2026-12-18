@@ -18,10 +18,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Publish to GitHub Container Registry
-        uses: devcontainers/features-action@v1
+        uses: devcontainers/action@v1
         with:
-          owner: ${{ github.repository_owner }}
-          registry: ghcr.io
+          publish-features: "true"
+          base-path-to-features: "./src"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

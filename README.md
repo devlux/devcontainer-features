@@ -29,7 +29,7 @@ This repo follows the standard [feature collection](https://containers.dev/imple
 
 - `src/<id>/` — feature source (`devcontainer-feature.json` + `install.sh`)
 - `test/<id>/` — default test (`test.sh`) and extra `scenarios.json` scenarios
-- `.github/workflows/` — CI: `test-collection.yaml` runs the test suite via the Dev Containers CLI; `publish.yaml` publishes features to GitHub Container Registry with [`devcontainers/features-action`](https://github.com/devcontainers/features-action).
+- `.github/workflows/` — CI: `test-collection.yaml` runs the test suite via the Dev Containers CLI; `publish.yaml` publishes features to GitHub Container Registry with [`devcontainers/action`](https://github.com/devcontainers/action).
 
 Run the tests locally (requires Docker):
 
