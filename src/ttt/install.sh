@@ -5,7 +5,10 @@
 set -euxo pipefail
 
 VERSION="${VERSION:-latest}"
-INSTALL_RIPGREP="${INSTALL_RIPGREP:-true}"
+# The devcontainer CLI exports options as all-uppercase option names without
+# underscores (installRipgrep -> INSTALLRIPGREP); accept the snake_case form
+# too so the script also works when invoked directly.
+INSTALL_RIPGREP="${INSTALLRIPGREP:-${INSTALL_RIPGREP:-true}}"
 
 REPO="eugenioenko/ttt"
 BINARY_NAME="ttt"
@@ -102,3 +105,121 @@ fi
 
 # Sanity check that the binary runs on this platform.
 "${INSTALL_DIR}/${BINARY_NAME}" --version
+
+# ---------------------------------------------------------------------------
+# LSP servers (lspServers option)
+# ---------------------------------------------------------------------------
+# Contract: unknown keys and missing runtimes warn and skip; this section never
+# fails the build for them, so the feature stays usable on minimal images.
+# Every installed binary is linked into ${INSTALL_DIR} so TTT finds it no
+# matter which shell launches it.
+LSP_SERVERS="${LSPSERVERS:-${LSP_SERVERS:-}}"
+MARKSMAN_VERSION="${MARKSMAN_VERSION:-2026-12-18}"
+CSHARP_LS_VERSION="${CSHARP_LS_VERSION:-0.30.0}"
+
+# Shared, world-readable home for the LSP tooling so servers installed by the
+# image build user (usually root) also run for the remote user.
+LSP_HOME="/opt/ttt/lsp"
+
+lsp_warn() { echo "(!) lspServers: $*"; }
+
+# marksman publishes no checksums file, so the release-binary hashes are
+# pinned here and bumped together with MARKSMAN_VERSION.
+marksman_sha256() {
+    case "$1" in
+        linux-x64)        echo "17fefa47545f798cea8b92fe28a4a1e12c9bde016035c0f040a9cca363ca2f84" ;;
+        linux-arm64)      echo "63ee15f8e766cdc1dc9546a15755077af7adf02b46777eb3b579e9ad1b79e7d0" ;;
+        linux-musl-x64)   echo "b37a73a734dbb9617d4e414c0b700ead3705a3509fe06a2a8399dba6de6ac4d1" ;;
+        linux-musl-arm64) echo "e0a4a647cbd36936298c709dbd688a71630fe3ca97d6adc5bd0d2bf900f524e5" ;;
+    esac
+}
+
+# Install an npm-published server. Deno-only images have no npm, so the
+# primary path is `deno install -g -A` (the -A is required because the
+# Node-compat servers touch env/fs at startup and the generated shim bakes
+# the permissions in). deno's own global shims live in the installing user's
+# home and resolve packages from that user's cache, so instead we install
+# into a shared DENO_DIR and emit our own wrapper per bin: it pins DENO_DIR
+# to the shared cache, calls deno by absolute path, and reuses the exact
+# package entry deno picked (handles multi-bin packages such as
+# vscode-langservers-extracted). Plain npm is the fallback for images that
+# ship node.
+lsp_install_npm() { # $1=npm package spec, $2..=bin names
+    local pkg="$1"; shift
+    local bin entry
+    if type deno >/dev/null 2>&1; then
+        mkdir -p "${LSP_HOME}"
+        DENO_DIR="${LSP_HOME}/deno" deno install -g -f -A "npm:${pkg}"
+        for bin in "$@"; do
+            entry="$(sed -n "s|.*'\(npm:[^']*\)'.*|\1|p" "${HOME}/.deno/bin/${bin}")"
+            [ -n "${entry}" ] || entry="npm:${pkg}"
+            printf '#!/bin/sh\nexec env DENO_DIR="%s/deno" "%s" run --allow-all "%s" "$@"\n' \
+                "${LSP_HOME}" "$(command -v deno)" "${entry}" > "${INSTALL_DIR}/${bin}"
+            chmod 0755 "${INSTALL_DIR}/${bin}"
+            # Warm the shared cache: deno materializes a package's full runtime
+            # dependency graph on first execution, and doing it here keeps the
+            # image self-contained (no downloads when a server first starts).
+            timeout 60 "${INSTALL_DIR}/${bin}" --version >/dev/null 2>&1 || true
+        done
+        chmod -R a+rwX "${LSP_HOME}"
+    elif type npm >/dev/null 2>&1; then
+        npm install -g "${pkg}"
+    else
+        lsp_warn "'${pkg}' needs deno or npm in the image; skipping."
+    fi
+}
+
+if [ -n "${LSP_SERVERS}" ]; then
+    IFS=',' read -ra LSP_KEYS <<< "$(printf '%s' "${LSP_SERVERS}" | tr -d '[:space:]')"
+    for lsp_key in "${LSP_KEYS[@]}"; do
+        [ -z "${lsp_key}" ] && continue
+        case "${lsp_key}" in
+            typescript)
+                # Deno ships its own language server and it is the right one for
+                # Deno projects. typescript-language-server cannot resolve
+                # tsserver from a deno global install (and TypeScript 7 dropped
+                # tsserver entirely), so on npm images use the classic pairing.
+                if type deno >/dev/null 2>&1; then
+                    : # 'deno lsp' is already available; nothing to install.
+                elif type npm >/dev/null 2>&1; then
+                    npm install -g typescript-language-server typescript@6
+                else
+                    lsp_warn "'typescript' needs deno (uses 'deno lsp') or npm in the image; skipping."
+                fi ;;
+            vue)        lsp_install_npm @vue/language-server vue-language-server ;;
+            astro)      lsp_install_npm @astrojs/language-server astro-ls ;;
+            json)       lsp_install_npm vscode-langservers-extracted vscode-json-language-server ;;
+            css)        lsp_install_npm vscode-langservers-extracted vscode-css-language-server ;;
+            html)       lsp_install_npm vscode-langservers-extracted vscode-html-language-server ;;
+            yaml)       lsp_install_npm yaml-language-server yaml-language-server ;;
+            bash)       lsp_install_npm bash-language-server bash-language-server ;;
+            dockerfile) lsp_install_npm dockerfile-language-server-nodejs docker-langserver ;;
+            csharp)
+                if type dotnet >/dev/null 2>&1; then
+                    # --tool-path (not -g) so the tool lands in the shared
+                    # world-readable LSP_HOME instead of the build user's home.
+                    mkdir -p "${LSP_HOME}/tools"
+                    dotnet tool install --tool-path "${LSP_HOME}/tools" csharp-ls --version "${CSHARP_LS_VERSION}"
+                    chmod -R a+rX "${LSP_HOME}/tools"
+                    ln -sf "${LSP_HOME}/tools/csharp-ls" "${INSTALL_DIR}/csharp-ls"
+                else
+                    lsp_warn "'csharp-ls' needs the dotnet feature; skipping."
+                fi ;;
+            markdown)
+                mm_arch="${ASSET_ARCH/amd64/x64}"
+                mm_variant="linux-${mm_arch}"
+                [ -f /etc/alpine-release ] && mm_variant="linux-musl-${mm_arch}"
+                mm_asset="marksman-${mm_variant}"
+                curl -fsSL --retry 5 --retry-delay 5 -o "${TMP_DIR}/${mm_asset}" \
+                    "https://github.com/artempyanykh/marksman/releases/download/${MARKSMAN_VERSION}/${mm_asset}"
+                mm_expected="$(marksman_sha256 "${mm_variant}")"
+                mm_actual="$(sha256sum "${TMP_DIR}/${mm_asset}" | awk '{print $1}')"
+                if [ -z "${mm_expected}" ] || [ "${mm_expected}" != "${mm_actual}" ]; then
+                    lsp_warn "checksum verification failed for ${mm_asset}; skipping."
+                else
+                    install -m 0755 "${TMP_DIR}/${mm_asset}" "${INSTALL_DIR}/marksman"
+                fi ;;
+            *) lsp_warn "unknown key '${lsp_key}'; skipping." ;;
+        esac
+    done
+fi

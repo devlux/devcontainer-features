@@ -1,6 +1,6 @@
 {
   "id": "ttt",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "TTT Editor",
   "description": "Installs the TTT editor (Terminal Text Tool), a TUI IDE with LSP, DAP debugger, git integration and an integrated terminal. See https://tttedit.dev/",
   "documentationURL": "https://github.com/devlux/devcontainer-features/tree/main/src/ttt",
@@ -10,7 +10,8 @@
     "tttedit",
     "editor",
     "tui",
-    "ide"
+    "ide",
+    "lsp"
   ],
   "options": {
     "version": {
@@ -26,9 +27,16 @@
       "type": "boolean",
       "default": true,
       "description": "Install ripgrep, which TTT uses for workspace search."
+    },
+    "lspServers": {
+      "type": "string",
+      "default": "",
+      "description": "Comma-separated LSP servers to preinstall for TTT. Known keys: typescript, csharp, vue, astro, json, css, html, yaml, bash, dockerfile, markdown. npm-based keys require deno (or node/npm) in the image; csharp requires dotnet; typescript uses 'deno lsp' when deno is present. Unknown keys and missing runtimes are skipped with a warning."
     }
   },
   "installsAfter": [
-    "ghcr.io/devcontainers/features/common-utils"
+    "ghcr.io/devcontainers/features/common-utils",
+    "ghcr.io/devcontainers-community/features/deno",
+    "ghcr.io/devcontainers/features/dotnet"
   ]
 }

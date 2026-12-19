@@ -12,5 +12,31 @@
     "features": {
       "ttt": {}
     }
+  },
+  "lsp-deno": {
+    "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+    "features": {
+      "ghcr.io/devcontainers-community/features/deno": {},
+      "ttt": {
+        "lspServers": "typescript,json,css,html,yaml,markdown"
+      }
+    }
+  },
+  "lsp-dotnet": {
+    "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+    "features": {
+      "ghcr.io/devcontainers/features/dotnet": {},
+      "ttt": {
+        "lspServers": "csharp,yaml"
+      }
+    }
+  },
+  "lsp-no-runtime": {
+    "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+    "features": {
+      "ttt": {
+        "lspServers": "typescript,bogus"
+      }
+    }
   }
 }
