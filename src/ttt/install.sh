@@ -115,7 +115,10 @@ fi
 # matter which shell launches it.
 LSP_SERVERS="${LSPSERVERS:-${LSP_SERVERS:-}}"
 MARKSMAN_VERSION="${MARKSMAN_VERSION:-2026-12-18}"
-CSHARP_LS_VERSION="${CSHARP_LS_VERSION:-0.30.0}"
+# csharp-ls >= 0.29.0 ships net11.0 tools only and fails to install on a
+# .NET 10 SDK ("DotnetToolSettings.xml was not found"); 0.28.0 is the latest
+# net10.0 build. Bump together with the fleet's dotnet feature version.
+CSHARP_LS_VERSION="${CSHARP_LS_VERSION:-0.28.0}"
 
 # Shared, world-readable home for the LSP tooling so servers installed by the
 # image build user (usually root) also run for the remote user.

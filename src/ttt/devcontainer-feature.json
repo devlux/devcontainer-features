@@ -1,6 +1,6 @@
 {
   "id": "ttt",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "name": "TTT Editor",
   "description": "Installs the TTT editor (Terminal Text Tool), a TUI IDE with LSP, DAP debugger, git integration and an integrated terminal. See https://tttedit.dev/",
   "documentationURL": "https://github.com/devlux/devcontainer-features/tree/main/src/ttt",

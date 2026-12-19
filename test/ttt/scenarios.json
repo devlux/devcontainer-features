@@ -25,7 +25,9 @@
   "lsp-dotnet": {
     "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
     "features": {
-      "ghcr.io/devcontainers/features/dotnet": {},
+      "ghcr.io/devcontainers/features/dotnet": {
+        "version": "10.0.405"
+      },
       "ttt": {
         "lspServers": "csharp,yaml"
       }

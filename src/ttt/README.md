@@ -75,7 +75,8 @@ Contract and mechanics:
 - `astro-ls` needs a `typescript.tsdk` `initializationOptions` entry pointing
   at the project's `node_modules/typescript/lib`.
 - `csharp-ls` is preview-stage software; the version is pinned in the install
-  script and bumped deliberately.
+  script and bumped deliberately. The pin targets the .NET 10 SDK (0.28.0);
+  csharp-ls >= 0.29.0 requires the .NET 11 runtime.
 
 ## How it works
 
