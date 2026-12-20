@@ -7,6 +7,7 @@ A collection of [Dev Container Features](https://containers.dev/implementors/fea
 | Feature | Description |
 | --- | --- |
 | [`ttt`](src/ttt/README.md) | Installs the [TTT editor](https://tttedit.dev/) (Terminal Text Tool), a TUI IDE with LSP, DAP debugger, git integration and an integrated terminal. |
+| [`gitui`](src/gitui/README.md) | Installs [gitui](https://gitui.org), a git TUI client for staging, committing, stashing, branching and browsing history in the terminal. |
 
 ## Usage
 

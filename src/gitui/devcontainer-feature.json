@@ -1,0 +1,28 @@
+{
+  "id": "gitui",
+  "version": "1.0.0",
+  "name": "GitUI",
+  "description": "Installs gitui, a git TUI client with a keyboard-only interface for staging, committing, stashing, branching and browsing history. See https://gitui.org",
+  "documentationURL": "https://github.com/devlux/devcontainer-features/tree/main/src/gitui",
+  "licenseURL": "https://github.com/gitui-org/gitui/blob/master/LICENSE",
+  "keywords": [
+    "gitui",
+    "git",
+    "scm",
+    "tui"
+  ],
+  "options": {
+    "version": {
+      "type": "string",
+      "proposals": [
+        "latest",
+        "0.28.1"
+      ],
+      "default": "latest",
+      "description": "gitui version to install (GitHub release tag, with or without the 'v' prefix)."
+    }
+  },
+  "installsAfter": [
+    "ghcr.io/devcontainers/features/common-utils"
+  ]
+}

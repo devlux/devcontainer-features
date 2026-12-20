@@ -1,0 +1,16 @@
+{
+  "specific-version": {
+    "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+    "features": {
+      "gitui": {
+        "version": "0.28.0"
+      }
+    }
+  },
+  "alpine": {
+    "image": "mcr.microsoft.com/devcontainers/base:alpine",
+    "features": {
+      "gitui": {}
+    }
+  }
+}
