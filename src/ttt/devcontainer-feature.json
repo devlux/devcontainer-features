@@ -18,7 +18,7 @@
       "type": "string",
       "proposals": [
         "latest",
-        "2.0.0"
+        "2.1.0"
       ],
       "default": "latest",
       "description": "TTT version to install (GitHub release tag, with or without the 'v' prefix)."
