@@ -49,7 +49,7 @@ them without any setup step. Known keys and what they install:
 | Key | Binary | Requires |
 | --- | ------ | -------- |
 | `typescript` | `deno lsp` (nothing installed) when deno is present; otherwise `typescript-language-server` + `typescript@6` via npm | deno *or* npm |
-| `vue` | `vue-language-server` (`@vue/language-server`) | deno or npm |
+| `vue` | `typescript-language-server` + `@vue/language-server` (ships `vue-language-server` and the `@vue/typescript-plugin` linked into `/opt/ttt/lsp/vue`) | deno or npm |
 | `astro` | `astro-ls` (`@astrojs/language-server`) | deno or npm |
 | `json` / `css` / `html` | `vscode-json-language-server` / `vscode-css-language-server` / `vscode-html-language-server` (`vscode-langservers-extracted`) | deno or npm |
 | `yaml` | `yaml-language-server` | deno or npm |

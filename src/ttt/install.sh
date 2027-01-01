@@ -202,7 +202,33 @@ if [ -n "${LSP_SERVERS}" ]; then
                 else
                     lsp_warn "'typescript' needs deno (uses 'deno lsp') or npm in the image; skipping."
                 fi ;;
-            vue)        lsp_install_npm @vue/language-server vue-language-server ;;
+            vue)
+                # ttt >= 2.1.0 hosts Vue through the @vue/typescript-plugin
+                # bundled with @vue/language-server, running inside
+                # typescript-language-server; the standalone vue-language-server
+                # 3.x expects a separate tsserver bridge and can leave requests
+                # unanswered. The plugin type-checks .vue files with the
+                # project's own node_modules/typescript.
+                lsp_install_npm typescript-language-server typescript-language-server
+                lsp_install_npm @vue/language-server vue-language-server
+                # tsserver loads plugins from <location>/node_modules/<name>;
+                # deno's flat npm cache does not match that shape, so
+                # materialize the stable directory the shared ttt settings
+                # point at via lsp.servers.vue initializationOptions.
+                vue_plugin=""
+                if type deno >/dev/null 2>&1; then
+                    vue_plugin="$(find "${LSP_HOME}/deno/npm" -maxdepth 5 -type d \
+                        -path "*/@vue/typescript-plugin/*" 2>/dev/null | sort | tail -n1)"
+                elif type npm >/dev/null 2>&1; then
+                    vue_plugin="$(npm root -g)/@vue/typescript-plugin"
+                fi
+                if [ -n "${vue_plugin}" ] && [ -f "${vue_plugin}/package.json" ]; then
+                    mkdir -p "${LSP_HOME}/vue/node_modules/@vue"
+                    ln -sfn "${vue_plugin}" "${LSP_HOME}/vue/node_modules/@vue/typescript-plugin"
+                    chmod -R a+rX "${LSP_HOME}/vue"
+                else
+                    lsp_warn "could not locate @vue/typescript-plugin after install; the vue plugin location will be missing."
+                fi ;;
             astro)      lsp_install_npm @astrojs/language-server astro-ls ;;
             json)       lsp_install_npm vscode-langservers-extracted vscode-json-language-server ;;
             css)        lsp_install_npm vscode-langservers-extracted vscode-css-language-server ;;
