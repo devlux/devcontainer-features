@@ -158,9 +158,15 @@ lsp_install_npm() { # $1=npm package spec, $2..=bin names
     local bin entry
     if type deno >/dev/null 2>&1; then
         mkdir -p "${LSP_HOME}"
-        DENO_DIR="${LSP_HOME}/deno" deno install -g -f -A "npm:${pkg}"
+        # 'deno install -g' writes its launcher to $HOME/.deno/bin only when
+        # DENO_INSTALL_ROOT is unset (the official denoland/deno image sets it
+        # to /usr/local), so pin the location with --root and read the
+        # generated launcher from there. The temp root also holds a private
+        # config the launcher references; our wrapper ignores both.
+        shim_root="$(mktemp -d)"
+        DENO_DIR="${LSP_HOME}/deno" deno install -g -f -A --root "${shim_root}" "npm:${pkg}"
         for bin in "$@"; do
-            entry="$(sed -n "s|.*'\(npm:[^']*\)'.*|\1|p" "${HOME}/.deno/bin/${bin}")"
+            entry="$(sed -n "s|.*'\(npm:[^']*\)'.*|\1|p" "${shim_root}/bin/${bin}" 2>/dev/null || true)"
             [ -n "${entry}" ] || entry="npm:${pkg}"
             printf '#!/bin/sh\nexec env DENO_DIR="%s/deno" "%s" run --allow-all --no-config --no-lock --node-modules-dir=none "%s" "$@"\n' \
                 "${LSP_HOME}" "$(command -v deno)" "${entry}" > "${INSTALL_DIR}/${bin}"
@@ -170,6 +176,7 @@ lsp_install_npm() { # $1=npm package spec, $2..=bin names
             # image self-contained (no downloads when a server first starts).
             timeout 60 "${INSTALL_DIR}/${bin}" --version >/dev/null 2>&1 || true
         done
+        rm -rf "${shim_root}"
         chmod -R a+rwX "${LSP_HOME}"
     elif type npm >/dev/null 2>&1; then
         npm install -g "${pkg}"
