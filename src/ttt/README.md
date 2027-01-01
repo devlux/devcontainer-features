@@ -55,7 +55,7 @@ them without any setup step. Known keys and what they install:
 | `yaml` | `yaml-language-server` | deno or npm |
 | `bash` | `bash-language-server` | deno or npm |
 | `dockerfile` | `docker-langserver` (`dockerfile-language-server-nodejs`) | deno or npm |
-| `csharp` | `csharp-ls` (dotnet tool, pinned) | dotnet |
+| `csharp` | `csharp-ls` (dotnet tool, build matched to the installed runtime) | dotnet |
 | `markdown` | `marksman` (pinned release binary, sha256-verified) | — |
 
 Contract and mechanics:
@@ -74,9 +74,13 @@ Contract and mechanics:
   `["typescript-language-server", "--stdio"]`).
 - `astro-ls` needs a `typescript.tsdk` `initializationOptions` entry pointing
   at the project's `node_modules/typescript/lib`.
-- `csharp-ls` is preview-stage software; the version is pinned in the install
-  script and bumped deliberately. The pin targets the .NET 10 SDK (0.28.0);
-  csharp-ls >= 0.29.0 requires the .NET 11 runtime.
+- `csharp-ls` is preview-stage software and its builds are framework-specific:
+  0.28.0 is the latest build targeting .NET 10, while 0.29.0+ target .NET 11
+  only, and a dotnet tool never rolls over to a newer major runtime (it would
+  install fine but fail to start). The install script therefore selects the
+  matching build from the installed runtime (0.28.0 for .NET 10, 0.30.0 for
+  .NET 11 — pins bumped deliberately) and verifies `csharp-ls --version`
+  actually runs after installing, skipping with a warning if it does not.
 
 ## How it works
 
