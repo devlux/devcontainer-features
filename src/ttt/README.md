@@ -66,7 +66,10 @@ Contract and mechanics:
 - On deno images, npm-based servers install through Deno into a shared,
   world-readable cache under `/opt/ttt/lsp` (no npm needed), with wrapper
   scripts in `/usr/local/bin`; they work for any user, not just the one that
-  built the image.
+  built the image. The wrappers run deno with `--no-config --no-lock
+  --node-modules-dir=none`, so a server starts identically in every project
+  instead of resolving against that project's deno config, lockfile or
+  `node_modules`.
 - `typescript` prefers **`deno lsp`**, Deno's built-in language server, which is
   the correct server for Deno projects; `typescript-language-server` cannot
   resolve tsserver from a deno global install. Configure the matching command

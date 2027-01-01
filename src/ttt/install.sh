@@ -146,8 +146,13 @@ marksman_sha256() {
 # into a shared DENO_DIR and emit our own wrapper per bin: it pins DENO_DIR
 # to the shared cache, calls deno by absolute path, and reuses the exact
 # package entry deno picked (handles multi-bin packages such as
-# vscode-langservers-extracted). Plain npm is the fallback for images that
-# ship node.
+# vscode-langservers-extracted). Deno's own shims isolate from the directory
+# they are launched in via a private --config file; ours cannot depend on that
+# file's location, so it isolates explicitly with --no-config --no-lock
+# --node-modules-dir=none. Without them deno reads the open project (its
+# deno.json, deno.lock, package.json and node_modules) and a stale or
+# unparseable project lockfile stops the server from starting at all.
+# Plain npm is the fallback for images that ship node.
 lsp_install_npm() { # $1=npm package spec, $2..=bin names
     local pkg="$1"; shift
     local bin entry
@@ -157,7 +162,7 @@ lsp_install_npm() { # $1=npm package spec, $2..=bin names
         for bin in "$@"; do
             entry="$(sed -n "s|.*'\(npm:[^']*\)'.*|\1|p" "${HOME}/.deno/bin/${bin}")"
             [ -n "${entry}" ] || entry="npm:${pkg}"
-            printf '#!/bin/sh\nexec env DENO_DIR="%s/deno" "%s" run --allow-all "%s" "$@"\n' \
+            printf '#!/bin/sh\nexec env DENO_DIR="%s/deno" "%s" run --allow-all --no-config --no-lock --node-modules-dir=none "%s" "$@"\n' \
                 "${LSP_HOME}" "$(command -v deno)" "${entry}" > "${INSTALL_DIR}/${bin}"
             chmod 0755 "${INSTALL_DIR}/${bin}"
             # Warm the shared cache: deno materializes a package's full runtime
