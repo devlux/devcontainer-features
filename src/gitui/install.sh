@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # installs gitui (https://gitui.org) from the official github release binaries.
-# the linux binaries are musl statically linked, so they run on glibc and musl
-# based images (debian, ubuntu, fedora, alpine, ...) without extra dependencies.
+# only the x86_64 linux binary is statically linked against musl and runs on
+# both glibc and musl images; the aarch64, armv7 and arm binaries are linked
+# against glibc. on musl-based images (e.g. alpine) arm therefore falls back to
+# the distribution's own package (apk add gitui).
 set -euxo pipefail
 
 VERSION="${VERSION:-latest}"
@@ -41,6 +43,9 @@ fi
 # accept "0.28.1" or "v0.28.1"; resolve "latest" by following the release
 # redirect (avoids the rate-limited GitHub API).
 VERSION="${VERSION#v}"
+# remember the raw request: 'latest' is resolved below, but the apk fallback
+# needs to know whether the user pinned a specific version.
+REQUESTED_VERSION="${VERSION}"
 if [ "${VERSION}" = "latest" ]; then
     VERSION="$(curl -fsSLI -o /dev/null -w '%{url_effective}' \
         "https://github.com/${REPO}/releases/latest" | sed 's|.*/tag/v||')"
@@ -70,10 +75,40 @@ case "${ARCH}" in
 esac
 
 # ---------------------------------------------------------------------------
+# detect libc; handle musl on arm
+# ---------------------------------------------------------------------------
+# upstream builds only the x86_64 release binary against musl (static); the
+# aarch64, armv7 and arm binaries are linked against glibc (see the release
+# targets in the upstream Makefile), so they cannot run on musl-based images.
+IS_MUSL=false
+if ldd --version 2>&1 | grep -qi musl || ls /lib/ld-musl-*.so.1 >/dev/null 2>&1; then
+    IS_MUSL=true
+fi
+
+if [ "${IS_MUSL}" = true ] && [ "${ASSET_ARCH}" != "x86_64" ]; then
+    if ! type apk >/dev/null 2>&1; then
+        echo "(!) ${BINARY_NAME} release binaries for ${ARCH} are linked against glibc and cannot run on musl-based systems."
+        echo "    Upstream only publishes a statically linked musl binary for x86_64. Use a glibc-based image on this architecture, or install ${BINARY_NAME} from your distribution's package repository."
+        exit 1
+    fi
+    # alpine ships gitui in its community repository, built for musl on every arch.
+    echo "Upstream ${BINARY_NAME} release binaries for ${ARCH} are glibc-linked; installing Alpine's ${BINARY_NAME} package instead."
+    apk add --no-cache "${BINARY_NAME}"
+    INSTALLED_VERSION="$("${BINARY_NAME}" --version | awk '{print $2}')"
+    if [ "${REQUESTED_VERSION}" != "latest" ] && [ "${INSTALLED_VERSION}" != "${REQUESTED_VERSION}" ]; then
+        echo "(!) Alpine's ${BINARY_NAME} package provides ${INSTALLED_VERSION}, but version ${REQUESTED_VERSION} was requested."
+        echo "    See https://pkgs.alpinelinux.org/packages?name=${BINARY_NAME} for the versions Alpine publishes, or use a glibc-based image to install upstream releases."
+        exit 1
+    fi
+    "${BINARY_NAME}" --version
+    exit 0
+fi
+
+# ---------------------------------------------------------------------------
 # download and extract
 # ---------------------------------------------------------------------------
-# the release tarballs contain a single static binary and ship no checksums
-# file, so integrity relies on the HTTPS download plus the version check below.
+# the release tarballs contain a single binary and ship no checksums file, so
+# integrity relies on the HTTPS download plus the version check below.
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "${TMP_DIR}"' EXIT
 
