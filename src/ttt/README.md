@@ -55,7 +55,7 @@ them without any setup step. Known keys and what they install:
 | `yaml` | `yaml-language-server` | deno or npm |
 | `bash` | `bash-language-server` | deno or npm |
 | `dockerfile` | `docker-langserver` (`dockerfile-language-server-nodejs`) | deno or npm |
-| `csharp` | `csharp-ls` (dotnet tool, build matched to the installed runtime) | dotnet |
+| `csharp` | `roslyn-language-server` (official Microsoft Roslyn LSP, dotnet tool, pinned prerelease) | dotnet |
 | `markdown` | `marksman` (pinned release binary, sha256-verified) | — |
 
 Contract and mechanics:
@@ -74,13 +74,14 @@ Contract and mechanics:
   `["typescript-language-server", "--stdio"]`).
 - `astro-ls` needs a `typescript.tsdk` `initializationOptions` entry pointing
   at the project's `node_modules/typescript/lib`.
-- `csharp-ls` is preview-stage software and its builds are framework-specific:
-  0.28.0 is the latest build targeting .NET 10, while 0.29.0+ target .NET 11
-  only, and a dotnet tool never rolls over to a newer major runtime (it would
-  install fine but fail to start). The install script therefore selects the
-  matching build from the installed runtime (0.28.0 for .NET 10, 0.30.0 for
-  .NET 11 — pins bumped deliberately) and verifies `csharp-ls --version`
-  actually runs after installing, skipping with a warning if it does not.
+- `csharp` installs **`roslyn-language-server`**, the official Microsoft Roslyn
+  server that TTT's Language Tools sets up for C# since v2.1.0 (it detects the
+  `roslyn-language-server` executable on PATH; `csharp-ls` is not recognized
+  and only works as a manually configured server). Microsoft publishes it as
+  prereleases only, so the version is pinned in the install script and bumped
+  deliberately; the tool declares `rollForward=Major` and runs on the .NET 10
+  and 11 runtimes alike. The script boots it once over stdio after installing
+  and skips with a warning if it does not start.
 
 ## How it works
 

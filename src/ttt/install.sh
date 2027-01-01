@@ -115,11 +115,11 @@ fi
 # matter which shell launches it.
 LSP_SERVERS="${LSPSERVERS:-${LSP_SERVERS:-}}"
 MARKSMAN_VERSION="${MARKSMAN_VERSION:-2026-12-18}"
-# csharp-ls builds are framework-specific and dotnet never rolls a tool over
-# to a newer major runtime: 0.28.0 is the latest net10.0 build, 0.29.0+ are
-# net11.0-only. Left empty, the version is chosen from the installed runtime
-# in the csharp case below; set it to pin a specific build instead.
-CSHARP_LS_VERSION="${CSHARP_LS_VERSION:-}"
+# TTT's Language Tools sets up the official Microsoft Roslyn server for C#
+# (NuGet roslyn-language-server), so that is what the csharp key preinstalls.
+# Microsoft only publishes prereleases, hence the deliberate pin; the tool
+# declares rollForward=Major, so it runs on the .NET 10 and 11 runtimes alike.
+ROSLYN_LANGUAGE_SERVER_VERSION="${ROSLYN_LANGUAGE_SERVER_VERSION:-5.13.0-1.26514.10}"
 
 # Shared, world-readable home for the LSP tooling so servers installed by the
 # image build user (usually root) also run for the remote user.
@@ -203,36 +203,21 @@ if [ -n "${LSP_SERVERS}" ]; then
                     # --tool-path (not -g) so the tool lands in the shared
                     # world-readable LSP_HOME instead of the build user's home.
                     mkdir -p "${LSP_HOME}/tools"
-                    # Match the csharp-ls build to the installed runtime major:
-                    # the dotnet feature's default SDK drifts with every .NET
-                    # release, so a single hardcoded pin cannot be right.
-                    csharp_ls_version="${CSHARP_LS_VERSION}"
-                    if [ -z "${csharp_ls_version}" ]; then
-                        dotnet_major="$(dotnet --list-runtimes \
-                            | awk '/^Microsoft.NETCore.App/ {split($2, v, "."); print v[1]}' \
-                            | sort -n | tail -1)"
-                        case "${dotnet_major}" in
-                            10) csharp_ls_version="0.28.0" ;; # latest net10.0 build
-                            11) csharp_ls_version="0.30.0" ;; # latest net11.0 build
-                            *)
-                                lsp_warn "'csharp-ls' has no build for .NET runtime ${dotnet_major:-unknown}; skipping."
-                                continue
-                                ;;
-                        esac
-                        echo "lspServers: installing csharp-ls ${csharp_ls_version} for .NET runtime ${dotnet_major}"
-                    fi
-                    dotnet tool install --tool-path "${LSP_HOME}/tools" csharp-ls --version "${csharp_ls_version}"
+                    echo "lspServers: installing roslyn-language-server ${ROSLYN_LANGUAGE_SERVER_VERSION}"
+                    dotnet tool install --tool-path "${LSP_HOME}/tools" roslyn-language-server \
+                        --version "${ROSLYN_LANGUAGE_SERVER_VERSION}"
                     chmod -R a+rX "${LSP_HOME}/tools"
-                    ln -sf "${LSP_HOME}/tools/csharp-ls" "${INSTALL_DIR}/csharp-ls"
+                    ln -sf "${LSP_HOME}/tools/roslyn-language-server" "${INSTALL_DIR}/roslyn-language-server"
                     # 'dotnet tool install' succeeds even when the tool cannot
                     # start (a framework mismatch only surfaces at launch), so
-                    # verify the binary actually runs before keeping the link.
-                    if ! timeout 60 "${INSTALL_DIR}/csharp-ls" --version; then
-                        lsp_warn "csharp-ls ${csharp_ls_version} does not start on the installed .NET runtime; skipping."
-                        rm -f "${INSTALL_DIR}/csharp-ls"
+                    # boot it once over stdio (EOF on stdin closes it cleanly)
+                    # before keeping the link.
+                    if ! timeout 60 "${INSTALL_DIR}/roslyn-language-server" --stdio </dev/null; then
+                        lsp_warn "roslyn-language-server ${ROSLYN_LANGUAGE_SERVER_VERSION} does not start on the installed .NET runtime; skipping."
+                        rm -f "${INSTALL_DIR}/roslyn-language-server"
                     fi
                 else
-                    lsp_warn "'csharp-ls' needs the dotnet feature; skipping."
+                    lsp_warn "'roslyn-language-server' needs the dotnet feature; skipping."
                 fi ;;
             markdown)
                 mm_arch="${ASSET_ARCH/amd64/x64}"
