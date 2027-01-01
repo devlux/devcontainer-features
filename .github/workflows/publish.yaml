@@ -1,12 +1,16 @@
 name: "Publish features"
 
+# Publishing is gated on the "Test collection" workflow: it only runs after a
+# test run on main has fully succeeded, so a broken feature can never reach
+# the container registry. (workflow_run has no 'paths' filter; republishing
+# unchanged features is idempotent, devcontainers/action just re-tags them.)
 on:
-  push:
+  workflow_run:
+    workflows: ["Test collection"]
     branches:
       - main
-    paths:
-      - src/**
-      - .github/workflows/publish.yaml
+    types:
+      - completed
   workflow_dispatch:
 
 permissions:
@@ -15,10 +19,18 @@ permissions:
 
 jobs:
   push-features:
+    # workflow_run fires for any conclusion; only publish on green tests.
+    # workflow_dispatch is an explicit manual publish and always runs.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          # Publish exactly the commit the test run was for (a workflow_run
+          # uses the default branch's workflow file, which may have moved on);
+          # fall back to the current ref for workflow_dispatch.
+          ref: ${{ github.event.workflow_run.head_commit.id || github.sha }}
 
       - name: Publish to GitHub Container Registry
         uses: devcontainers/action@v1
