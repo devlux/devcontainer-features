@@ -2,8 +2,10 @@ name: "Publish features"
 
 # Publishing is gated on the "Test collection" workflow: it only runs after a
 # test run on main has fully succeeded, so a broken feature can never reach
-# the container registry. (workflow_run has no 'paths' filter; republishing
-# unchanged features is idempotent, devcontainers/action just re-tags them.)
+# the container registry. Note that devcontainers/action silently SKIPS any
+# feature version already present in the registry (warning only, the run
+# stays green), so every change to a feature must come with a version bump;
+# the "Check version bumps" job in test-collection.yaml enforces that.
 on:
   workflow_run:
     workflows: ["Test collection"]
