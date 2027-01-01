@@ -1,0 +1,38 @@
+{
+  "id": "herdr-ttt",
+  "version": "2.0.0",
+  "name": "Herdr + TTT plugin",
+  "description": "Registers the official TTT editor herdr plugin, which opens TTT as a first-class pane inside Herdr. Herdr and TTT are pulled in as hard feature dependencies. See https://github.com/eugenioenko/ttt/tree/main/herdr-plugin",
+  "documentationURL": "https://github.com/devlux/devcontainer-features/tree/main/src/herdr-ttt",
+  "licenseURL": "https://github.com/eugenioenko/ttt/blob/main/LICENSE",
+  "keywords": [
+    "herdr",
+    "ttt",
+    "tttedit",
+    "plugin",
+    "editor",
+    "tui",
+    "multiplexer"
+  ],
+  "options": {
+    "pluginRef": {
+      "type": "string",
+      "default": "",
+      "description": "Git ref (branch, tag or commit) of the ttt herdr plugin to install. Empty uses the repository default branch."
+    },
+    "keybinding": {
+      "type": "string",
+      "default": "prefix+e",
+      "description": "Herdr key that opens TTT in a pane, written to the remote user's herdr config.toml (e.g. 'prefix+e'). Empty string skips writing the keybinding."
+    }
+  },
+  "dependsOn": {
+    "ghcr.io/jsburckhardt/devcontainer-features/herdr:1": {
+      "version": "v0.9.5"
+    },
+    "ghcr.io/devlux/devcontainer-features/ttt:1": {}
+  },
+  "installsAfter": [
+    "ghcr.io/devcontainers/features/common-utils"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "specific-version": {
+    "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+    "features": {
+      "ghcr.io/jsburckhardt/devcontainer-features/herdr:1": {
+        "version": "v0.9.5"
+      },
+      "ghcr.io/devlux/devcontainer-features/ttt:1": {
+        "version": "2.1.0"
+      },
+      "herdr-ttt": {}
+    }
+  }
+}
